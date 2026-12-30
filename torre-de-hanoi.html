@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Torre de Hanói</title>
+<meta name="claude:search" content="Jogo da Torre de Hanói (Tower of Hanoi) em 3D e em português, para computador e celular. A pessoa arrasta ou toca nos discos para levar a pilha até outro pino, com 3 a 8 discos, dica, desfazer, solução automática, som, tempo e recorde. Discos de madeira laqueada e pinos de latão sobre uma mesa de madeira, com luz e sombra realistas.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500&family=Yeseva+One&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:light;background:radial-gradient(circle at 70% 24%,#fff0d0 0,#fff0d000 34%) no-repeat,linear-gradient(#f3cfb6,#e2977a 48%,#a9594c) no-repeat;background-color:#2c130e;color:#38150f;font:16px/1.45 Lexend,system-ui,sans-serif;display:flex;flex-direction:column;overflow-x:clip;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+header,footer{padding:14px max(4vw,16px);display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center;justify-content:space-between}
+h1{font:400 clamp(30px,5vw,46px)/1.05 "Yeseva One",Georgia,serif;margin:0}
+dl{display:flex;gap:24px;margin:0}
+dt{font-size:13px}dd{margin:0;font-size:22px;font-weight:500;line-height:1.2;font-variant-numeric:tabular-nums}
+#board{flex:1;min-height:240px;position:relative;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
+#board canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.peg{position:absolute;top:0;bottom:0;width:33.333%;padding:0;border:0;background:none;cursor:inherit}
+.peg:focus-visible{outline:3px solid #38150f;outline-offset:-6px;border-radius:14px}
+#err{position:absolute;inset:0;margin:auto;height:max-content;max-width:34ch;padding:16px;text-align:center}
+#win{position:absolute;z-index:5;left:50%;top:12px;transform:translateX(-50%);width:min(92%,440px);background:#fff6ea;border-radius:20px;padding:14px 20px;text-align:center;box-shadow:0 14px 34px #38150f55;cursor:default}
+[hidden]{display:none!important}
+#win h2{font:400 26px/1.1 "Yeseva One",Georgia,serif;margin:0 0 4px}#win p{margin:0 0 10px}#win div{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+footer{background:#2c130e;color:#ffe9d6}
+footer>div{display:flex;gap:8px;align-items:center}
+button.b{min-height:46px;padding:0 16px;border:0;border-radius:23px;background:#61301f;color:#fff4e6;font:500 16px Lexend,system-ui,sans-serif;white-space:nowrap;cursor:pointer}
+button.b:active{transform:scale(.96)}
+button.b.main{background:#0d6b70}
+@media(hover:hover){button.b:hover{background:#7a3f2a}button.b.main:hover{background:#0a585c}}
+button.b:disabled{opacity:.45;cursor:default}
+button.b:focus-visible{outline:3px solid #f5b83d;outline-offset:2px}
+#count{min-width:76px;text-align:center}
+#msg{flex-basis:100%;margin:0;font-size:15px;min-height:1.45em}
+@media(max-width:640px){
+header{padding-block:10px 6px;gap:6px 20px}dl{width:100%;justify-content:space-between;gap:8px}dd{font-size:20px}
+footer{padding-block:10px 12px;gap:8px}footer>div{width:100%}
+#msg{order:-1;font-size:14px;min-height:2.9em;display:grid;align-items:center}
+#acts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#acts .b{padding:0;font-size:14px;min-height:48px}
+#sets{gap:6px}#sets .b{padding:0 11px;font-size:14px;min-width:42px}#count{min-width:60px;font-size:15px}#sound{margin-left:auto}
+}
+@media(max-height:520px) and (orientation:landscape){
+body{display:grid;grid-template:auto 1fr/minmax(0,1fr) 236px}
+#board{grid-area:1/1/3/2;min-height:0}
+header{grid-area:1/2;padding:8px 12px 6px;display:block}h1{font-size:22px}
+dl{width:auto;display:grid;grid-template-columns:1fr 1fr;gap:0 12px;margin-top:2px}dl div{display:flex;justify-content:space-between;align-items:baseline;gap:4px}dd{font-size:14px}dl div:first-child dt{font-size:0}dl div:first-child dt::after{content:"Lances";font-size:13px}
+footer{grid-area:2/2;padding:8px 12px;gap:6px;align-content:start;overflow-y:auto}footer>div{width:100%;gap:6px}
+#acts{display:grid;grid-template-columns:1fr 1fr}#acts .b,#sets .b{padding:0 8px;font-size:14px;min-height:44px}#sets .b{min-width:40px}#sets{flex-wrap:wrap}
+#count{min-width:58px;font-size:14px}#msg{order:0;font-size:13px;min-height:0}
+}
+</style>
+</head>
+<body>
+<header>
+<h1>Torre de Hanói</h1>
+<dl>
+<div><dt>Movimentos</dt><dd id="moves">0</dd></div>
+<div><dt>Mínimo</dt><dd id="min">15</dd></div>
+<div><dt>Tempo</dt><dd id="time">0:00</dd></div>
+<div><dt>Recorde</dt><dd id="best">–</dd></div>
+</dl>
+</header>
+<main id="board">
+<p id="err">Montando a mesa…</p>
+<div id="win" role="status" hidden><h2 id="wt"></h2><p id="wp"></p><div><button class="b" id="again">Repetir</button><button class="b main" id="next"></button></div></div>
+</main>
+<footer>
+<div id="sets" role="group" aria-label="Ajustes"><button class="b" id="less" aria-label="Menos discos">−</button><span id="count"></span><button class="b" id="more" aria-label="Mais discos">+</button><button class="b" id="sound" aria-pressed="true">Som: sim</button><button class="b" id="full" hidden>Tela cheia</button></div>
+<div id="acts"><button class="b" id="undo">Desfazer</button><button class="b" id="hint">Dica</button><button class="b" id="reset">Reiniciar</button><button class="b main" id="solve">Resolver</button></div>
+<p id="msg" role="status"></p>
+</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),board=$('board'),names=['A','B','C'];
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+const START='Leve todos os discos para o pino B ou C, sem pôr um disco sobre outro menor. Arraste ou toque nos pinos.';
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const say=t=>$('msg').textContent=t;
+const clock=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+
+// ---------- Cena 3D ----------
+const T=window.THREE;
+const GAP=3.2,BASE=.42,TOP=1.5,HOLE=.17;      // distância entre pinos, altura da base, raio do maior disco
+const TINT=['#b3202c','#e8d3ab','#0f5f66','#d99a26','#6e2a4d','#35568a','#b9592b','#3f3029'];
+let view=null;
+
+function wood(w,h,base,dark,lines){            // textura de madeira desenhada na hora
+  const c=document.createElement('canvas');c.width=w;c.height=h;
+  const g=c.getContext('2d');g.fillStyle=base;g.fillRect(0,0,w,h);
+  for(let i=0;i<lines;i++){
+    const y=Math.random()*h,a=2+Math.random()*7,f=1+Math.floor(Math.random()*2),ph=Math.random()*6.3;
+    g.strokeStyle=dark;g.globalAlpha=.03+Math.random()*.13;g.lineWidth=.5+Math.random()*2.2;
+    for(const o of [-h,0,h]){g.beginPath();for(let x=0;x<=w;x+=16)g.lineTo(x,o+y+Math.sin(x/w*6.2832*f+ph)*a+Math.sin(x/w*6.2832*3+ph*2)*a*.3);g.stroke()}
+  }
+  g.globalAlpha=.22;g.fillStyle=dark;
+  for(let i=0;i<lines*3;i++)g.fillRect(Math.random()*w,Math.random()*h,6+Math.random()*22,1);
+  const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.encoding=T.sRGBEncoding;t.anisotropy=8;return t;
+}
+function label(txt,color){
+  const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');
+  g.font='700 104px Georgia,serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle=color;g.fillText(txt,64,70);
+  const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=8;return t;
+}
+const lin=h=>new T.Color(h).convertSRGBToLinear();
+
+function make3D(){
+  const r=new T.WebGLRenderer({antialias:true,alpha:true});
+  r.outputEncoding=T.sRGBEncoding;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=.74;
+  r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;
+  const scene=new T.Scene(),cam=new T.PerspectiveCamera(24,1,.1,120);
+
+  // estúdio com janelas de luz, usado só nos reflexos
+  const env=new T.Scene(),box=(x,y,z,w,h,c,i)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:lin(c).multiplyScalar(i),side:T.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);env.add(m)};
+  env.add(new T.Mesh(new T.SphereGeometry(30,24,16),new T.MeshBasicMaterial({color:lin('#8a5a48'),side:T.BackSide})));
+  box(-9,9,7,7,7,'#fff1dc',9);box(12,6,3,4,9,'#ffc79a',5);box(0,14,-6,14,4,'#ffffff',4);box(0,-10,0,30,30,'#3a1a10',1);
+  const pm=new T.PMREMGenerator(r);scene.environment=pm.fromScene(env,.03).texture;
+
+  const sun=new T.DirectionalLight(lin('#ffe2bd'),2.1);sun.position.set(-6,12,7);sun.castShadow=true;
+  sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;sun.shadow.radius=4;
+  Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-7,near:1,far:32});scene.add(sun);
+
+  const mesh=(geo,mat,p=scene)=>{const m=new T.Mesh(geo,mat);m.castShadow=m.receiveShadow=true;p.add(m);return m};
+  const tt=wood(1024,512,'#9a6038','#3b1a0b',330);tt.repeat.set(4,5);
+  const table=mesh(new T.PlaneGeometry(60,30),new T.MeshStandardMaterial({map:tt,roughness:.55,envMapIntensity:.55}));
+  table.rotation.x=-Math.PI/2;table.position.z=6;table.castShadow=false;
+
+  // base com cantos arredondados
+  const X=GAP+1.95,Z=2.02,R=.45,s=new T.Shape();
+  s.moveTo(-X+R,-Z);s.lineTo(X-R,-Z);s.quadraticCurveTo(X,-Z,X,-Z+R);s.lineTo(X,Z-R);s.quadraticCurveTo(X,Z,X-R,Z);s.lineTo(-X+R,Z);s.quadraticCurveTo(-X,Z,-X,Z-R);s.lineTo(-X,-Z+R);s.quadraticCurveTo(-X,-Z,-X+R,-Z);
+  const bt=wood(1024,512,'#5e2c1a','#1d0905',300);bt.repeat.set(.12,.24);
+  const base=mesh(new T.ExtrudeGeometry(s,{depth:BASE-.16,bevelEnabled:true,bevelSize:.08,bevelThickness:.08,bevelSegments:5,curveSegments:10}),new T.MeshPhysicalMaterial({map:bt,roughness:.42,clearcoat:.6,clearcoatRoughness:.22}));
+  base.rotation.x=-Math.PI/2;base.position.y=.08;
+
+  const brass=[0,1,2].map(()=>new T.MeshStandardMaterial({color:lin('#d8a548'),metalness:1,roughness:.24}));
+  names.forEach((a,i)=>{
+    const m=new T.Mesh(new T.PlaneGeometry(.4,.4),new T.MeshStandardMaterial({map:label(a,'#f0c878'),transparent:true,roughness:.5}));
+    m.rotation.x=-Math.PI/2;m.position.set((i-1)*GAP,BASE+.004,1.79);m.receiveShadow=true;scene.add(m);
+  });
+  const grain=wood(512,512,'#ffffff','#2a1208',170);
+  return {r,scene,cam,mesh,brass,grain,poles:[],discs:[],h:.42,pegH:3,dirty:true};
+}
+const lathe=(p,n)=>new T.LatheGeometry(p.map(a=>new T.Vector2(a[0],a[1])),n);
+function buildDiscs(){
+  const v=view,tall=board.clientWidth/board.clientHeight<1;
+  v.tall=tall;v.h=tall?(n>6?.56:.64):.44;v.pegH=n*v.h+.5;
+  for(const m of [...v.poles,...v.discs])if(m){v.scene.remove(m);m.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.userData.own){o.material.map&&o.userData.lab&&o.material.map.dispose();o.material.dispose()}})}
+  v.poles=v.brass.map((mat,i)=>{
+    const H=v.pegH,c=[[.3,0],[.3,.04],[.27,.07],[.14,.08],[.13,.12],[.13,H-.13]];
+    for(let a=0;a<=8;a++)c.push([Math.max(.0001,.13*Math.cos(a*Math.PI/16)),H-.13+.13*Math.sin(a*Math.PI/16)]);
+    const m=v.mesh(lathe(c,32),mat);m.position.set((i-1)*GAP,BASE,0);return m;
+  });
+  v.discs=[];
+  for(let s=1;s<=n;s++){
+    const rad=.64+(TOP-.64)*(s-1)/(n-1),h=v.h-.012,b=.11,p=[[HOLE,.03],[HOLE+.03,0],[rad-b,0]];
+    for(let a=1;a<=7;a++)p.push([rad-b+b*Math.sin(a*Math.PI/14),b-b*Math.cos(a*Math.PI/14)]);
+    for(let a=0;a<=7;a++)p.push([rad-b+b*Math.cos(a*Math.PI/14),h-b+b*Math.sin(a*Math.PI/14)]);
+    p.push([HOLE+.04,h],[HOLE,h-.04],[HOLE,.03]);
+    const geo=lathe(p,72),P=geo.attributes.position,U=geo.attributes.uv;
+    for(let i=0;i<P.count;i++)U.setXY(i,P.getX(i)/3.4+s*.37,P.getZ(i)/3.4+P.getY(i)*.35+s*.21);
+    const d=new T.Group(),mat=new T.MeshPhysicalMaterial({color:lin(TINT[s-1]),map:v.grain,roughness:.5,clearcoat:.85,clearcoatRoughness:.14});
+    const body=v.mesh(geo,mat,d);body.userData.own=true;
+    const e=Math.min(.32,h-.12),w=e/rad,num=new T.Mesh(new T.CylinderGeometry(rad+.004,rad+.004,e,12,1,true,-w/2,w),new T.MeshStandardMaterial({map:label(s,s===2||s===4?'#4a1d10':'#f6d992'),transparent:true,roughness:.4}));
+    num.position.y=h/2;num.userData.own=num.userData.lab=true;d.add(num);
+    d.q=[];d.mat=mat;v.scene.add(d);v.discs[s]=d;
+  }
+  fit();
+}
+const hoverY=()=>BASE+view.pegH+.14;
+function fit(){                                // aproxima a câmera até a torre ocupar a tela
+  const v=view,W=board.clientWidth,H=board.clientHeight;if(!W||!H)return;
+  v.r.setPixelRatio(Math.min(devicePixelRatio||1,2));v.r.setSize(W,H,false);
+  const a=W/H,pitch=a<1?.5:.3,cy=(BASE+v.pegH)*.46,top=hoverY()+v.h;v.cam.aspect=a;
+  const pts=[];for(const x of [-1,1])for(const z of [-1,1])pts.push(new T.Vector3(x*(GAP+1.95),0,z*2.05),new T.Vector3(x*(GAP+1.5),top,z*1.3));
+  for(let d=8;d<70;d+=.25){
+    v.cam.position.set(0,cy+Math.sin(pitch)*d,Math.cos(pitch)*d);v.cam.lookAt(0,cy,0);v.cam.updateProjectionMatrix();v.cam.updateMatrixWorld();
+    if(pts.every(p=>{const q=p.clone().project(v.cam);return Math.abs(q.x)<.97&&Math.abs(q.y)<.93}))break;
+  }
+  v.dirty=true;
+}
+// Leva o disco ao lugar: sobe pelo pino, atravessa e desce.
+function send(d,x,y,now){
+  if(d.tx===x&&d.ty===y)return;
+  d.tx=x;d.ty=y;view.dirty=true;
+  if(now||calm.matches){d.q=[];d.position.set(x,y,0);return}
+  const f=auto&&n>5?.55:1,hy=hoverY(),p=d.position,q=[];
+  if(Math.abs(p.x-x)>.01){if(p.y<hy-.01)q.push([p.x,hy,.15*f]);q.push([x,hy,.2*f])}
+  q.push([x,y,(y<p.y||q.length?.2:.14)*f,y<hy-.01]);
+  d.q=q;d.from=[p.x,p.y];d.t=0;
+}
+let last=0;
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  for(const d of view.discs)if(d&&d.q.length){
+    const s=d.q[0];d.t+=dt/s[2];const k=Math.min(1,d.t),e=s[3]?k*k:k*k*(3-2*k);
+    d.position.set(d.from[0]+(s[0]-d.from[0])*e,d.from[1]+(s[1]-d.from[1])*e,0);view.dirty=true;
+    if(k===1){d.from=[s[0],s[1]];d.t=0;d.q.shift();if(s[3])knock(d)}
+  }
+  if(view.dirty){view.dirty=false;view.r.render(view.scene,view.cam)}
+}
+
+// ---------- Som de madeira ----------
+let ac=null,sound=load('hanoi-sound',true);
+function wake(){if(!sound)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume().catch(()=>{})}catch{}}
+function knock(d){
+  if(!sound||!ac||ac.state!=='running')return;
+  const s=view.discs.indexOf(d),t=ac.currentTime;
+  for(const [f,a,l] of [[430-s*26,.28,.09],[1050-s*50,.1,.035]]){
+    const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(f*1.25,t);o.frequency.exponentialRampToValueAtTime(f,t+.02);
+    g.gain.setValueAtTime(a,t);g.gain.exponentialRampToValueAtTime(.0001,t+l);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+l);
+  }
+}
+
+// ---------- Jogo ----------
+let n=4,pegs,hist,sel=null,drag=null,secs=0,helped=false,won=false,auto=null,tip=null;
+const bests=load('hanoi-best',{});
+const cols=names.map((a,i)=>{const b=document.createElement('button');b.className='peg';b.style.left=i*100/3+'%';board.insertBefore(b,$('win'));return b});
+const top_=p=>pegs[p][pegs[p].length-1];
+const full=()=>pegs[1].length===n||pegs[2].length===n;   // vale em qualquer pino que não seja o inicial
+const state=()=>({n,pegs,hist,secs,helped,won});
+
+function draw(now){
+  pegs.forEach((p,i)=>{
+    p.forEach((s,k)=>{const up=sel===i&&k===p.length-1;if(view&&!(drag&&drag.on&&up))send(view.discs[s],(i-1)*GAP,up?hoverY():BASE+k*view.h,now)});
+    cols[i].setAttribute('aria-label',`Pino ${names[i]}: ${p.length?'discos '+[...p].reverse().join(', '):'vazio'}${sel===i?', selecionado':''}`);
+  });
+  if(view){
+    view.discs.forEach((d,s)=>{if(d)d.mat.emissive.set(tip&&tip[0]===s?0x0b5a52:0)});
+    view.brass.forEach((m,i)=>m.emissive.set(tip&&tip[1]===i?0x0c8a7c:0));view.dirty=true;
+  }
+  $('moves').textContent=hist.length;$('min').textContent=2**n-1;$('time').textContent=clock(secs);
+  $('best').textContent=bests[n]??'–';$('count').textContent=n+' discos';
+  $('less').disabled=n<=3;$('more').disabled=n>=8;
+  $('undo').disabled=!hist.length||!!auto;$('hint').disabled=won||!!auto;
+  $('solve').textContent=auto?'Parar':'Resolver';$('solve').disabled=won;
+  $('win').hidden=!won;
+  save('hanoi-game',state());
+}
+function stop(){clearTimeout(auto);auto=null}
+function start(k=n){
+  stop();n=k;tip=sel=drag=null;secs=0;helped=won=false;hist=[];
+  pegs=[Array.from({length:n},(_,i)=>n-i),[],[]];if(view)buildDiscs();draw(true);say(START);
+}
+function move(a,b){
+  const s=top_(a);
+  if(top_(b)<s){say(`O disco ${s} não pode ficar sobre o disco ${top_(b)}, que é menor.`);return false}
+  pegs[b].push(pegs[a].pop());hist.push([a,b]);tip=sel=null;
+  say(auto?`Resolvendo: disco ${s} de ${names[a]} para ${names[b]}.`:`Disco ${s} no pino ${names[b]}.`);
+  won=full();if(won)finish();
+  draw();return true;
+}
+function finish(){
+  const m=hist.length,min=2**n-1;
+  if(helped){$('wt').textContent='Completo!';$('wp').textContent=`${m} movimentos, com ajuda. Sem dicas, vale recorde.`}
+  else{
+    if(!(bests[n]<=m)){bests[n]=m;save('hanoi-best',bests)}
+    $('wt').textContent=m===min?'Completo! Solução perfeita':'Completo!';
+    $('wp').textContent=m===min?`${m} movimentos em ${clock(secs)}. Não dá para fazer com menos.`:`${m} movimentos em ${clock(secs)}. Dá para fazer em ${min}.`;
+  }
+  $('next').hidden=n===8;$('next').textContent=`Jogar com ${n+1} discos`;stop();say('');
+}
+// Melhor próximo movimento a partir de qualquer posição.
+function best(){
+  let goal=2,mv=null;
+  for(let s=n;s;s--){const at=pegs.findIndex(p=>p.includes(s));if(at!==goal){mv=[at,goal];goal=3-at-goal}}
+  return mv;
+}
+function pick(p){
+  if(won||auto)return;
+  if(sel===null){if(pegs[p].length){sel=p;say(`Disco ${top_(p)} na mão. Escolha o pino de destino.`)}else say(`O pino ${names[p]} está vazio.`)}
+  else if(sel===p){sel=null;say('Disco devolvido.')}
+  else if(!move(sel,p))sel=null;
+  draw();
+}
+const ray=T&&new T.Raycaster(),flat=T&&new T.Plane(new T.Vector3(0,0,1),0);
+function worldX(e){                            // posição do dedo no plano dos pinos
+  const r=board.getBoundingClientRect(),q=new T.Vector3();
+  ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:1-(e.clientY-r.top)/r.height*2},view.cam);
+  return ray.ray.intersectPlane(flat,q)?q.x:0;
+}
+const near=x=>Math.max(0,Math.min(2,Math.round(x/GAP)+1));
+board.addEventListener('pointerdown',e=>{
+  wake();
+  if(!view||e.button||won||auto||drag||e.target.closest('#win'))return;
+  const x=worldX(e),p=near(x);
+  drag={id:e.pointerId,p,x,px:e.clientX,py:e.clientY,on:false,can:pegs[p].length>0};
+  try{board.setPointerCapture(e.pointerId)}catch{}
+});
+board.addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.id||!drag.can)return;
+  if(!drag.on&&Math.hypot(e.clientX-drag.px,e.clientY-drag.py)<8)return;
+  const d=view.discs[top_(drag.p)];
+  if(!drag.on){drag.on=true;sel=drag.p;tip=null;draw();d.q=[];d.tx=null;board.style.cursor='grabbing'}
+  d.position.set(Math.max(-GAP-.7,Math.min(GAP+.7,(drag.p-1)*GAP+worldX(e)-drag.x)),hoverY(),0);view.dirty=true;
+});
+function drop(e,cancel){
+  if(!drag||e.pointerId!==drag.id)return;
+  const g=drag;drag=null;board.style.cursor='';
+  if(!g.on){if(!cancel)pick(g.p);return}
+  const to=near(view.discs[top_(g.p)].position.x);sel=null;
+  if(cancel||to===g.p||!move(g.p,to))draw();
+}
+board.addEventListener('pointerup',e=>drop(e));
+board.addEventListener('pointercancel',e=>drop(e,true));
+board.addEventListener('contextmenu',e=>e.preventDefault());
+cols.forEach((c,i)=>c.addEventListener('click',e=>{if(e.detail===0)pick(i)}));
+
+function undo(){
+  if(!hist.length||auto||drag)return;
+  const [a,b]=hist.pop();pegs[a].push(pegs[b].pop());tip=sel=null;won=false;draw();say('Movimento desfeito.');
+}
+function hint(){
+  if(won||auto||drag)return;
+  const [a,b]=best();helped=true;sel=null;tip=[top_(a),b];draw();
+  say(`Dica: leve o disco ${top_(a)} do pino ${names[a]} para o pino ${names[b]}.`);
+}
+function step(){const m=best();if(!m)return;move(...m);if(!won)auto=setTimeout(step,n>5?350:640)}
+function solve(){
+  if(won||drag)return;
+  if(auto){stop();say('Solução pausada. Continue daqui ou toque em Resolver.');draw();return}
+  helped=true;sel=null;auto=1;step();draw();
+}
+$('undo').onclick=undo;$('hint').onclick=hint;$('solve').onclick=()=>{wake();solve()};$('reset').onclick=()=>start();
+$('less').onclick=()=>start(n-1);$('more').onclick=()=>start(n+1);
+$('next').onclick=()=>start(n+1);$('again').onclick=()=>start();
+const snd=()=>{$('sound').textContent=sound?'Som: sim':'Som: não';$('sound').setAttribute('aria-pressed',sound)};
+$('sound').onclick=()=>{sound=!sound;save('hanoi-sound',sound);snd();wake()};snd();
+if(document.fullscreenEnabled){
+  $('full').hidden=false;
+  $('full').onclick=()=>{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();p&&p.catch(()=>say('Este navegador não liberou a tela cheia.'))};
+  document.addEventListener('fullscreenchange',()=>$('full').textContent=document.fullscreenElement?'Sair':'Tela cheia');
+}
+addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||e.repeat||drag)return;
+  if('123'.includes(e.key)){wake();pick(e.key-1)}
+  else if(e.key==='Escape'&&sel!==null)pick(sel);
+});
+setInterval(()=>{if(hist&&hist.length&&!won&&!document.hidden){secs++;$('time').textContent=clock(secs)}},1000);
+addEventListener('pagehide',()=>pegs&&save('hanoi-game',state()));
+
+const hot=window.claude?.hot;
+hot?.snapshot(state);
+let booted=false;
+function boot(d){
+  if(booted)return;booted=true;
+  if(!d?.pegs)d=load('hanoi-game',null);
+  try{if(!T)throw 0;view=make3D()}catch{}
+  if(view){$('err').hidden=true;board.prepend(view.r.domElement)}
+  else $('err').textContent='Não foi possível carregar o 3D. Verifique a internet e recarregue a página.';
+  start(d?.n||4);
+  if(d?.pegs&&d.hist?.length){({pegs,hist,secs,helped}=d);won=full();if(won)finish();draw(true)}
+  if(view){
+    const ro=new ResizeObserver(()=>{
+      if(drag)return;
+      if((board.clientWidth/board.clientHeight<1)!==view.tall){buildDiscs();draw(true)}else fit();
+    });
+    ro.observe(board);requestAnimationFrame(frame);
+  }
+}
+if(hot?.ready){hot.ready(boot);setTimeout(()=>boot(hot.data),2000)}else boot(hot?.data);
+}
+</script>
+</body>
+</html>
